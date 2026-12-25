@@ -1,0 +1,40 @@
+ name: photos
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'END'
+          import json,os,time,urllib.request,urllib.parse
+          UA={'User-Agent':'GeografTimGame/1.0 (https://github.com/'+os.environ['GITHUB_REPOSITORY']+')'}
+          def get(u):
+              for i in range(5):
+                  try: return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
+                  except Exception as e:
+                      print(e); time.sleep(15*(i+1))
+          os.makedirs('photos',exist_ok=True)
+          out={}
+          for n,t in enumerate(['Eiffel Tower', 'Colosseum', 'Big Ben', 'Leaning Tower of Pisa', "Saint Basil's Cathedral", 'Sagrada Família', 'Brandenburg Gate', 'Acropolis of Athens', 'Stonehenge', 'Lakhta Center', 'Neuschwanstein Castle', 'Atomium', 'Belém Tower', 'Bran Castle', 'Taj Mahal', 'Great Wall of China', 'Burj Khalifa', 'Angkor Wat', 'Petra', 'Hagia Sophia', 'Petronas Towers', 'Mount Fuji', 'Borobudur', 'Potala Palace', 'Registan', 'Giza pyramid complex', 'Great Sphinx of Giza', 'Mount Kilimanjaro', 'Victoria Falls', 'Table Mountain', 'Abu Simbel', 'Great Mosque of Djenné', 'Lalibela', 'Statue of Liberty', 'Christ the Redeemer (statue)', 'Machu Picchu', 'Golden Gate Bridge', 'Chichen Itza', 'Mount Rushmore', 'CN Tower', 'Moai', 'Sydney Opera House', 'Uluru', 'Sydney Harbour Bridge', 'Sky Tower (Auckland)', 'Milford Sound', 'The Twelve Apostles (Victoria)']):
+              q=urllib.parse.urlencode(dict(action='query',format='json',redirects=1,prop='pageimages',piprop='thumbnail|name',pithumbsize=960,titles=t))
+              try:
+                  p=list(json.loads(get('https://en.wikipedia.org/w/api.php?'+q))['query']['pages'].values())[0]
+                  data=get(p['thumbnail']['source'])
+                  f=str(n)+'.jpg'
+                  open('photos/'+f,'wb').write(data)
+                  out[t]={'f':f,'s':'https://commons.wikimedia.org/wiki/File:'+urllib.parse.quote(p['pageimage'])}
+                  print('OK',t)
+              except Exception as e: print('FAIL',t,e)
+              time.sleep(3)
+          json.dump(out,open('photos/list.json','w'))
+          print(len(out),'photos')
+          END
+      - run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add photos
+          git commit -m photos
+          git push
