@@ -1,4 +1,4 @@
- name: photos
+name: photos
 on: workflow_dispatch
 permissions:
   contents: write
